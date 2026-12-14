@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MamboCord
+Comment=Install, repair and remove MamboCord and its plugins
+Comment[ru]=Установка, починка и удаление MamboCord и его плагинов
+Exec=mambocord-installer
+Icon=mambocord-installer
+Terminal=false
+Categories=Utility;
+StartupWMClass=dev.mambocord.installer
