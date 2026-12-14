@@ -1,0 +1,95 @@
+name: Plugin package
+
+# Builds one plugin folder of the repository into an installable package (plugin.toml + plugin.wasm
+# in a zip), twice: once against `mambocord:plugin@1.0.0` for MamboCord, once against
+# `phoecord:plugin@1.0.0` for a PhoeCord 1.x host. The two components are the same code; only the
+# package label of the generated bindings differs (see `crates/mambocord-plugin-sdk`).
+#
+# Artifacts: `plugin-mambocord` and `plugin-phoecord`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: "Plugin folder (a crate with plugin.toml beside src/)"
+        type: string
+        default: "plugins/more_user_tags"
+        required: true
+      zip_name:
+        description: "Name of the zip inside each artifact (without .zip)"
+        type: string
+        default: "more_user_tags"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-${{ github.ref }}-${{ inputs.plugin }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  package:
+    name: wasm32-wasip2 (${{ inputs.plugin }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ inputs.plugin }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # Separate target folders: the second build must not overwrite the first one's component.
+      - name: Build (MamboCord API)
+        working-directory: ${{ inputs.plugin }}
+        run: cargo build --release --target wasm32-wasip2 --target-dir target/mambocord
+
+      - name: Build (PhoeCord API)
+        working-directory: ${{ inputs.plugin }}
+        run: cargo build --release --target wasm32-wasip2 --target-dir target/phoecord --features phoecord-compat
+
+      - name: Check the components, show what they import, name them
+        shell: bash
+        env:
+          DIR: ${{ inputs.plugin }}
+          ZIP: ${{ inputs.zip_name }}
+        run: |
+          set -euo pipefail
+          for host in mambocord phoecord; do
+            wasm=$(ls "$DIR/target/$host/wasm32-wasip2/release/*.wasm" | grep -v '\.d\.wasm$' | head -n1)
+            # A component, not a core module: magic `\0asm`, version 0x0d 0x00 0x01 0x00.
+            head -c 8 "$wasm" | od -An -tx1 | tr -d ' \n' | grep -qx '0061736d0d000100' \
+              || { echo "not a WebAssembly component: $wasm"; exit 1; }
+            mkdir -p "out/$host"
+            cp "$DIR/plugin.toml" "out/$host/plugin.toml"
+            cp "$DIR/README.md" "out/$host/README.md" 2>/dev/null || true
+            cp "$wasm" "out/$host/plugin.wasm"
+            (cd "out/$host" && zip -q -r "../../$ZIP-$host.zip" plugin.toml README.md plugin.wasm)
+            # The import the host links by: it must name the package the host provides.
+            echo "== $host"
+            grep -ao '[a-z]*:plugin/[a-z-]*@1\.0\.0' "out/$host/plugin.wasm" | sort -u
+            grep -aq "$host:plugin/host@1.0.0" "out/$host/plugin.wasm" \
+              || { echo "$ZIP-$host.zip does not import $host:plugin/host@1.0.0"; exit 1; }
+            ls -l "$ZIP-$host.zip"
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-mambocord
+          path: ${{ inputs.zip_name }}-mambocord.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-phoecord
+          path: ${{ inputs.zip_name }}-phoecord.zip
+          if-no-files-found: error
+          retention-days: 14

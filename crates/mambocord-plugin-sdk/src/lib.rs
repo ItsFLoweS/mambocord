@@ -29,6 +29,12 @@
 //! strings), sent when the user clicks one of the plugin's `[[menu]]` entries of `plugin.toml`.
 
 /// The bindings generated from `wit/mambocord.wit`, for anything the re-exports below leave out.
+///
+/// With the `phoecord-compat` feature the same API is generated from `wit/compat/phoecord.wit`,
+/// whose package is still `phoecord:plugin@1.0.0`: a build of that variant loads in a PhoeCord
+/// 1.x host as well, whose component model imports carry the old package name. Nothing but the
+/// package label differs between the two files.
+#[cfg(not(feature = "phoecord-compat"))]
 #[allow(clippy::too_many_arguments)]
 pub mod bindings {
     wit_bindgen::generate!({
@@ -39,8 +45,30 @@ pub mod bindings {
     });
 }
 
+/// The same bindings, generated from the frozen `phoecord:plugin@1.0.0` package.
+#[cfg(feature = "phoecord-compat")]
+#[allow(clippy::too_many_arguments)]
+pub mod bindings {
+    wit_bindgen::generate!({
+        path: "../../wit/compat",
+        world: "plugin",
+        pub_export_macro: true,
+        export_macro_name: "export_plugin",
+    });
+}
+
+#[cfg(not(feature = "phoecord-compat"))]
 pub use bindings::mambocord::plugin::host;
+#[cfg(not(feature = "phoecord-compat"))]
 pub use bindings::mambocord::plugin::types::{
+    Dispatch, Event, EventKind, FilePart, HostResponse, Layer, Manifest, Node, Outcome, Reply,
+    RestKind, RestRequest, RestResponse, Send, Tree, UiEvent, Verdict,
+};
+
+#[cfg(feature = "phoecord-compat")]
+pub use bindings::phoecord::plugin::host;
+#[cfg(feature = "phoecord-compat")]
+pub use bindings::phoecord::plugin::types::{
     Dispatch, Event, EventKind, FilePart, HostResponse, Layer, Manifest, Node, Outcome, Reply,
     RestKind, RestRequest, RestResponse, Send, Tree, UiEvent, Verdict,
 };

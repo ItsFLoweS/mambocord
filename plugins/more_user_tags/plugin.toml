@@ -1,0 +1,34 @@
+# MoreUserTags: an installable plugin package.
+id = "more_user_tags"
+name = "MoreUserTags"
+version = "1.0.0"
+description = "Tags owners, admins, staff, moderators and webhooks next to their names"
+authors = ["Cyn", "TheSun", "RyanCaoDev", "LordElias", "AutumnVN", "maddie480", "ItsFLoweS"]
+vencord = "MoreUserTags"
+layers = ["network"]
+api = 1
+
+# Everything that carries a member object, plus the guild and role edits that keep the permission
+# table current, plus the one route a name written here could travel back out on.
+events = [
+    "dispatch:READY",
+    "dispatch:GUILD_CREATE",
+    "dispatch:GUILD_UPDATE",
+    "dispatch:GUILD_DELETE",
+    "dispatch:GUILD_ROLE_CREATE",
+    "dispatch:GUILD_ROLE_UPDATE",
+    "dispatch:GUILD_ROLE_DELETE",
+    "dispatch:MESSAGE_CREATE",
+    "dispatch:MESSAGE_UPDATE",
+    "dispatch:GUILD_MEMBER_ADD",
+    "dispatch:GUILD_MEMBER_UPDATE",
+    "dispatch:GUILD_MEMBERS_CHUNK",
+    "dispatch:GUILD_MEMBER_LIST_UPDATE",
+    "dispatch:TYPING_START",
+    "dispatch:VOICE_STATE_UPDATE",
+    "dispatch:THREAD_MEMBERS_UPDATE",
+    "dispatch:PRESENCE_UPDATE",
+    "rest_request:PATCH /guilds/*/members/*",
+]
+# Reads settings and rewrites payloads only: no rest, no fetch, no kv, no notify.
+rights = []

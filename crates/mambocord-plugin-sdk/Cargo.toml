@@ -9,6 +9,11 @@ repository.workspace = true
 authors.workspace = true
 publish = false
 
+[features]
+# Build against the frozen `phoecord:plugin@1.0.0` package instead of `mambocord:plugin@1.0.0`.
+# A component built with it loads in a PhoeCord 1.x host too; the API is identical.
+phoecord-compat = []
+
 [dependencies]
 mambocord-plugin-sdk-macros = { path = "../mambocord-plugin-sdk-macros" }
 wit-bindgen = "0.64"
